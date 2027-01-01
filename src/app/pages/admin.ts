@@ -7,7 +7,7 @@ import { DataService, today } from '../data.service';
     <h2>Food count</h2>
     <div class="row"><input type="date" aria-label="Date" [value]="date()" (change)="pick($any($event.target).value)"></div>
     <p class="big">{{ data.countOn(date()) }}</p>
-    <p>of {{ data.members.length }} members want food</p>
+    <p>of {{ data.members().length }} members want food</p>
     <h3>Absent</h3>
     @for (n of data.absentOn(date()); track n) { <p>{{ n }}</p> } @empty { <p>Nobody is absent.</p> }`,
 })
@@ -43,11 +43,11 @@ export class Expenses {
   add() {
     const amount = Number(this.amount);
     if (!this.date || !this.item.trim() || !(amount > 0)) return;
-    this.data.expenses.update(l => [{ id: Date.now(), date: this.date, item: this.item.trim(), amount }, ...l]);
+    void this.data.addExpense({ date: this.date, item: this.item.trim(), amount });
     this.item = '';
     this.amount = null;
   }
-  remove(id: number) { this.data.expenses.update(l => l.filter(e => e.id !== id)); }
+  remove(id: number) { void this.data.removeExpense(id); }
 }
 
 @Component({
@@ -63,8 +63,8 @@ export class Expenses {
     <h3>Member details</h3>
     <table>
       <tr><th>Name</th><th>Present</th><th>Absent</th></tr>
-      @for (m of data.members; track m) {
-        <tr><td>{{ m }}</td><td>{{ days().length - absent(m) }}</td><td>{{ absent(m) }}</td></tr>
+      @for (m of data.members(); track m.id) {
+        <tr><td>{{ m.first_name || m.username }}</td><td>{{ days().length - absent(m.username) }}</td><td>{{ absent(m.username) }}</td></tr>
       }
     </table>`,
 })
@@ -80,6 +80,9 @@ export class Monthly {
   total = computed(() => this.data.expenses()
     .filter(e => e.date.startsWith(this.month())).reduce((s, e) => s + e.amount, 0));
   meals = computed(() => this.days().reduce((s, d) => s + this.data.countOn(d), 0));
-  absent(name: string) { return this.days().filter(d => this.data.absentOn(d).includes(name)).length; }
+  absent(name: string) {
+    const member = this.data.members().find(m => m.username === name);
+    return member ? this.days().filter(d => this.data.absences().some(a => a.date === d && a.member === member.id)).length : 0;
+  }
   pick(v: string) { if (v) this.month.set(v); }
 }

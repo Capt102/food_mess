@@ -17,18 +17,17 @@ export class Attendance {
   data = inject(DataService);
   min = today();
   date = signal(today());
-  isAbsent = computed(() => this.data.absentOn(this.date()).includes(this.data.user()));
-  mine = computed(() => Object.keys(this.data.absences())
-    .filter(d => d >= this.min && this.data.absentOn(d).includes(this.data.user())).sort());
+  isAbsent = computed(() => this.data.absences().some(a => a.date === this.date() && a.member === this.data.user()?.id));
+  mine = computed(() => [...new Set(this.data.absences().filter(a => a.date >= this.min && a.member === this.data.user()?.id).map(a => a.date))].sort());
   pick(v: string) { if (v >= this.min) this.date.set(v); }
-  toggle() { this.data.setAbsent(this.date(), this.data.user(), !this.isAbsent()); }
+  toggle() { void this.data.setAbsent(this.date(), !this.isAbsent()); }
 }
 
 @Component({
   imports: [FormsModule],
   template: `
     <h2>Reviews</h2>
-    @if (data.user() !== 'Admin') {
+    @if (data.user()?.role !== 'admin') {
       <form class="row" (ngSubmit)="share()">
         <select name="rating" aria-label="Rating" [(ngModel)]="rating">
           @for (n of [5, 4, 3, 2, 1]; track n) { <option [ngValue]="n">{{ n }} ★</option> }
@@ -47,7 +46,7 @@ export class Reviews {
   text = '';
   share() {
     if (!this.text.trim()) return;
-    this.data.reviews.update(l => [{ id: Date.now(), name: this.data.user(), rating: this.rating, text: this.text.trim(), date: today() }, ...l]);
+    void this.data.addReview(this.rating, this.text.trim());
     this.text = '';
   }
 }

@@ -9,7 +9,7 @@ import { DataService } from './data.service';
     @if (data.user(); as user) {
       <header>
         <strong>Food Mess</strong>
-        @if (user === 'Admin') {
+        @if (user.role === 'admin') {
           <a routerLink="/dashboard" routerLinkActive="active">Today</a>
           <a routerLink="/expenses" routerLinkActive="active">Expenses</a>
           <a routerLink="/monthly" routerLinkActive="active">Monthly</a>
@@ -17,7 +17,7 @@ import { DataService } from './data.service';
           <a routerLink="/attendance" routerLinkActive="active">My absence</a>
         }
         <a routerLink="/reviews" routerLinkActive="active">Reviews</a>
-        <button (click)="logout()">Log out {{ user }}</button>
+        <button (click)="logout()">Log out {{ user.first_name || user.username }}</button>
       </header>
     }
     <main><router-outlet /></main>`,
@@ -25,5 +25,5 @@ import { DataService } from './data.service';
 export class App {
   data = inject(DataService);
   private router = inject(Router);
-  logout() { this.data.user.set(''); this.router.navigateByUrl('/'); }
+  logout() { this.data.logout(); this.router.navigateByUrl('/'); }
 }

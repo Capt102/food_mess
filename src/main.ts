@@ -1,4 +1,5 @@
 import { provideZonelessChangeDetection, inject } from '@angular/core';
+import { provideHttpClient } from '@angular/common/http';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter, Router, Routes, CanActivateFn } from '@angular/router';
 import { App } from './app/app';
@@ -7,9 +8,11 @@ import { Login } from './app/pages/login';
 import { Dashboard, Expenses, Monthly } from './app/pages/admin';
 import { Attendance, Reviews } from './app/pages/member';
 
-const only = (role: 'admin' | 'member' | 'any'): CanActivateFn => () => {
-  const user = inject(DataService).user();
-  const ok = !!user && (role === 'any' || (role === 'admin') === (user === 'Admin'));
+const only = (role: 'admin' | 'member' | 'any'): CanActivateFn => async () => {
+  const data = inject(DataService);
+  await data.ready;
+  const user = data.user();
+  const ok = !!user && (role === 'any' || (role === 'admin') === (user.role === 'admin'));
   return ok || inject(Router).parseUrl('/');
 };
 const routes: Routes = [
@@ -21,5 +24,5 @@ const routes: Routes = [
   { path: 'reviews', component: Reviews, canActivate: [only('any')] },
   { path: '**', redirectTo: '' },
 ];
-bootstrapApplication(App, { providers: [provideZonelessChangeDetection(), provideRouter(routes)] })
+bootstrapApplication(App, { providers: [provideZonelessChangeDetection(), provideHttpClient(), provideRouter(routes)] })
   .catch(err => console.error(err));
